@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخطّط أنماط بحث وإنقاذ المسيّرات | Drone SAR Search Pattern Planner — المبرمج مرتضى</title>
+<meta name="description" content="Real IAMSAR drone search-and-rescue pattern planner: sweep width, coverage factor, Koopman POD, wind-corrected leg times, batteries, GPX/KML/CSV export. By Programmer Mortada.">
+<style>
+:root{--bg:#071018;--panel:rgba(16,34,48,.78);--panel2:rgba(22,46,64,.72);--line:rgba(125,211,252,.22);--txt:#eaf6ff;--mut:#9fc3d8;--acc:#22d3ee;--acc2:#f59e0b;--good:#34d399;--bad:#fb7185;--warn:#fbbf24;--r:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 85% -10%,#164e63 0,transparent 55%),radial-gradient(900px 700px at 0% 110%,#78350f33 0,transparent 55%),var(--bg);color:var(--txt);min-height:100vh}
+header{padding:22px 18px 8px;max-width:1280px;margin:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.logo{width:64px;height:64px;flex:0 0 auto}
+.logo .ring{transform-origin:32px 32px;animation:spin 9s linear infinite}
+.logo .sweep{transform-origin:32px 32px;animation:spin 3.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+h1{margin:0;font-size:clamp(22px,4vw,36px);line-height:1.25}
+.sub{color:var(--mut);margin-top:4px;font-size:15px}
+.credit{color:var(--acc2);font-weight:700}
+.spacer{flex:1}
+button,.btn{background:linear-gradient(135deg,#0e7490,#155e75);color:#fff;border:1px solid #67e8f955;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;transition:transform .15s,filter .15s}
+button:hover{transform:translateY(-2px);filter:brightness(1.15)}button:active{transform:scale(.97)}
+button.ghost{background:var(--panel2);color:var(--txt)}
+button.warnb{background:linear-gradient(135deg,#b45309,#92400e)}
+main{max-width:1280px;margin:auto;padding:14px 18px 90px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(10px);box-shadow:0 12px 34px rgba(0,0,0,.35);animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h2{margin:0 0 12px;font-size:20px;display:flex;align-items:center;gap:10px}
+h2 .ic{width:30px;height:30px;animation:floaty 3.4s ease-in-out infinite}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:12px}
+.kpi{background:linear-gradient(160deg,rgba(34,211,238,.14),rgba(245,158,11,.08));border:1px solid var(--line);border-radius:14px;padding:14px;transition:transform .2s}
+.kpi:hover{transform:translateY(-3px) scale(1.02)}
+.kpi .v{font-size:26px;font-weight:800;color:#fff;direction:ltr;text-align:start}
+.kpi .l{color:var(--mut);font-size:13px;margin-top:2px}
+.kpi .bar{height:6px;background:#ffffff1c;border-radius:99px;margin-top:9px;overflow:hidden}
+.kpi .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--good));border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:5px;font-weight:600}
+input,select,textarea{width:100%;background:#0a1c29;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+input[type=range]{accent-color:var(--acc);padding:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+table{width:100%;min-width:620px;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid #ffffff14;text-align:start}
+th{color:var(--acc);font-size:13px}
+tr.hl td{background:rgba(34,211,238,.12);font-weight:700}
+canvas{width:100%;height:auto;display:block;background:#081826;border:1px solid var(--line);border-radius:14px}
+.note{color:var(--mut);font-size:13.5px;line-height:1.75}
+.alert{border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.7;border:1px solid}
+.alert.bad{background:#fb71851c;border-color:#fb718566}.alert.warn{background:#fbbf241a;border-color:#fbbf2455}.alert.good{background:#34d3991a;border-color:#34d39955}
+#alerts{display:grid;gap:8px;margin-top:12px}
+#log{max-height:170px;overflow:auto;font-size:13px;color:var(--mut);line-height:1.9;direction:ltr;text-align:left}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;background:#22d3ee22;border:1px solid var(--line);font-size:12.5px;margin:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:8px 13px;background:var(--panel2);color:var(--mut)}
+.seg button.on{background:linear-gradient(135deg,#0e7490,#164e63);color:#fff;border-color:var(--acc)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--acc);font-weight:700}
+footer{text-align:center;color:var(--mut);padding:20px;font-size:13.5px}
+/* Sabouna */
+#sabBtn{position:fixed;bottom:18px;inset-inline-end:18px;width:66px;height:66px;border-radius:50%;border:3px solid #fff3;background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 55%,#991b1b);cursor:pointer;z-index:60;box-shadow:0 10px 28px rgba(239,68,68,.5);animation:floaty 3s ease-in-out infinite;padding:0}
+#sabBtn .eye{position:absolute;top:24px;width:13px;height:17px;background:#fff;border-radius:50%;overflow:hidden}
+#sabBtn .eye::after{content:"";position:absolute;left:3.5px;top:5px;width:6px;height:7px;background:#111;border-radius:50%}
+#sabBtn .e1{left:15px}#sabBtn .e2{right:15px}
+#sabPanel{visibility:hidden;position:fixed;bottom:96px;inset-inline-end:18px;width:min(390px,calc(100vw - 36px));max-height:min(560px,calc(100vh - 130px));display:flex;flex-direction:column;background:#0d2233f5;border:1px solid var(--line);border-radius:20px;z-index:61;box-shadow:0 22px 55px rgba(0,0,0,.55);transform:translateY(18px) scale(.96);opacity:0;pointer-events:none;transition:.28s cubic-bezier(.2,.9,.3,1.2)}
+#sabPanel.open{transform:none;opacity:1;pointer-events:auto;visibility:visible}
+#sabHead{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:800;display:flex;justify-content:space-between;align-items:center}
+#sabMsgs{padding:14px;overflow:auto;display:grid;gap:10px;font-size:14.5px;line-height:1.75}
+.msg{padding:10px 13px;border-radius:14px;max-width:92%}
+.msg.me{background:#0e7490;justify-self:end}.msg.bot{background:#ffffff14;justify-self:start}
+.msg.think{animation:pulse 1s infinite}
+#sabQuick{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+#sabQuick button{padding:10px 13px;min-height:40px;font-size:12.5px;background:var(--panel2);color:var(--txt)}
+#sabForm{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#sabForm input{flex:1}
+@media(max-width:640px){.kpi .v{font-size:20px}header{padding-top:16px}main{padding:10px 10px 90px}.card{padding:14px}.seg button,#sabQuick button{min-height:44px}}button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.msg,#savedList{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#22d3ee" stroke-width="2" opacity=".5"/><circle cx="32" cy="32" r="20" fill="none" stroke="#22d3ee" stroke-width="1.5" opacity=".35"/><circle cx="32" cy="32" r="11" fill="none" stroke="#22d3ee" stroke-width="1.5" opacity=".3"/><g class="sweep"><path d="M32 32 L32 4 A28 28 0 0 1 52 17 Z" fill="#22d3ee" opacity=".35"/></g><circle cx="43" cy="22" r="3.5" fill="#f59e0b"/><circle cx="32" cy="32" r="3" fill="#eaf6ff"/></svg>
+<div>
+<h1 id="tTitle"></h1>
+<div class="sub"><span id="tSub"></span> · <span class="credit" id="tCredit"></span></div>
+</div>
+<div class="spacer"></div>
+<button id="langBtn" class="ghost" type="button">English</button>
+</header>
+
+<main>
+<!-- DASHBOARD -->
+<section class="card" aria-label="dashboard">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><path d="M3 20h18M6 20v-6M11 20V8M16 20v-9M21 20V5"/></svg><span data-i="dash"></span></h2>
+<div class="kpis" id="kpis"></div>
+<div id="alerts" aria-live="polite"></div>
+</section>
+
+<!-- INPUTS -->
+<section class="card">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg><span data-i="inputs"></span></h2>
+<div class="seg" id="patternSeg"></div>
+<p class="note" id="patternDesc"></p>
+<div class="grid" style="margin-top:12px">
+<div><label data-i="areaL" for="inLen"></label><input id="inLen" type="number" min="50" max="50000" step="50" value="1200"></div>
+<div><label data-i="areaW" for="inWid"></label><input id="inWid" type="number" min="50" max="50000" step="50" value="800"></div>
+<div><label data-i="heading" for="inHead"></label><input id="inHead" type="number" min="0" max="359" step="1" value="0"></div>
+<div><label data-i="alt" for="inAlt"></label><input id="inAlt" type="number" min="5" max="500" step="5" value="60"></div>
+<div><label data-i="speed" for="inSpeed"></label><input id="inSpeed" type="number" min="1" max="40" step="0.5" value="10"></div>
+<div><label data-i="endurance" for="inEnd"></label><input id="inEnd" type="number" min="3" max="240" step="1" value="28"></div>
+<div><label data-i="reserve" for="inRes"></label><input id="inRes" type="number" min="0" max="80" step="5" value="25"></div>
+<div><label data-i="turn" for="inTurn"></label><input id="inTurn" type="number" min="0" max="60" step="1" value="6"></div>
+<div><label data-i="wind" for="inWind"></label><input id="inWind" type="number" min="0" max="30" step="0.5" value="3"></div>
+<div><label data-i="windDir" for="inWindDir"></label><input id="inWindDir" type="number" min="0" max="359" step="5" value="270"></div>
+<div><label data-i="sweepMode" for="inSweepMode"></label><select id="inSweepMode"><option value="cam"></option><option value="manual"></option></select></div>
+<div id="fovWrap"><label data-i="fov" for="inFov"></label><input id="inFov" type="number" min="20" max="170" step="1" value="82"></div>
+<div id="detWrap"><label data-i="detFactor" for="inDet"></label><input id="inDet" type="number" min="5" max="100" step="5" value="55"></div>
+<div id="manWrap" style="display:none"><label data-i="sweepManual" for="inSweep"></label><input id="inSweep" type="number" min="5" max="5000" step="5" value="60"></div>
+<div><label for="inCov"><span data-i="coverage"></span>: <b id="covVal" dir="ltr">1.00</b></label><input id="inCov" type="range" min="0.2" max="2.5" step="0.05" value="1"></div>
+<div><label data-i="podModel" for="inModel"></label><select id="inModel"><option value="inv"></option><option value="rand"></option><option value="def"></option></select></div>
+<div><label data-i="lat" for="inLat"></label><input id="inLat" type="number" step="0.000001" value="33.3152"></div>
+<div><label data-i="lon" for="inLon"></label><input id="inLon" type="number" step="0.000001" value="44.3661"></div>
+</div>
+<p class="note" data-i="datumNote"></p>
+</section>
+
+<!-- MAP -->
+<section class="card">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span data-i="mapTitle"></span></h2>
+<canvas id="map" width="1160" height="640" role="img" aria-label="Search track map"></canvas>
+<div class="row" style="margin-top:12px">
+<button id="playBtn" type="button"></button>
+<button id="resetBtn" class="ghost" type="button"></button>
+<label style="margin:0"><span data-i="animSpeed"></span></label>
+<select id="animSpeed" style="width:auto"><option value="1">1×</option><option value="4">4×</option><option value="16" selected>16×</option><option value="60">60×</option></select>
+<span class="chip" id="progChip" dir="ltr">0%</span>
+<span class="chip" id="wpChip"></span>
+</div>
+<p class="note" data-i="mapNote"></p>
+</section>
+
+<!-- COMPARE + POD CURVE -->
+<section class="card">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><path d="M4 19V5M4 15c4-7 8 2 12-4l4-3"/></svg><span data-i="compare"></span></h2>
+<div style="overflow:auto"><table id="cmpTable"></table></div>
+<canvas id="podChart" width="1160" height="340" style="margin-top:14px" role="img" aria-label="POD versus coverage chart"></canvas>
+<p class="note" data-i="podNote"></p>
+</section>
+
+<!-- LEGS -->
+<section class="card">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="legs"></span></h2>
+<div style="overflow:auto;max-height:380px"><table id="legTable"></table></div>
+</section>
+
+<!-- EXPORT / SAVE -->
+<section class="card">
+<h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg><span data-i="exportT"></span></h2>
+<div class="row">
+<button data-exp="gpx" type="button">GPX</button>
+<button data-exp="kml" type="button">KML</button>
+<button data-exp="csv" type="button">CSV</button>
+<button data-exp="json" type="button">JSON</button>
+<button id="copyBtn" class="ghost" type="button"></button>
+</div>
+<div class="row" style="margin-top:14px">
+<input id="missionName" type="text" aria-label="Mission name" style="flex:1;min-width:180px">
+<button id="saveBtn" type="button"></button>
+</div>
+<div id="savedList" style="margin-top:12px;display:grid;gap:8px"></div>
+<details><summary data-i="howT"></summary><div class="note" id="howBody"></div></details>
+<details><summary data-i="formulaT"></summary><div class="note" id="formulaBody"></div></details>
+</section>
+
+<section class="card">
+<h2><span data-i="logT"></span></h2>
+<div id="log"></div>
+</section>
+</main>
+<footer><span id="footCredit"></span></footer>
+
+<button id="sabBtn" type="button" aria-label="Sabouna AI" aria-expanded="false" aria-controls="sabPanel"><span class="eye e1"></span><span class="eye e2"></span></button>
+<div id="sabPanel" role="dialog" aria-label="Sabouna AI">
+<div id="sabHead"><span>🔴 <span data-i="sabName"></span></span><button id="sabClose" class="ghost" type="button" aria-label="Close" style="padding:10px 16px;min-height:44px">✕</button></div>
+<div id="sabMsgs"></div>
+<div id="sabQuick"></div>
+<form id="sabForm"><input id="sabInput" type="text" aria-label="Sabouna AI message" autocomplete="off"><button type="submit" data-i="send"></button></form>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const D2R=Math.PI/180,R2D=180/Math.PI;
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+const I={
+ar:{dir:"rtl",langBtn:"English",title:"مخطّط أنماط بحث وإنقاذ المسيّرات",sub:"أنماط IAMSAR حقيقية · عرض كنس · عامل تغطية · احتمالية كشف Koopman",credit:"المبرمج مرتضى",
+dash:"لوحة تحكم المهمة — مؤشرات محسوبة حياً",inputs:"مدخلات المهمة",mapTitle:"خريطة المسار — تشغيل حي",compare:"مقارنة الأنماط الأربعة بنفس المدخلات",legs:"جدول الأرجل ونقاط الطريق",exportT:"تصدير وحفظ المهمة",logT:"سجل الأحداث",
+patterns:{parallel:"مسار متوازٍ (PS)",creeping:"خط زاحف (CS)",expanding:"مربع متوسّع (SS)",sector:"بحث قطاعي (VS)"},
+pdesc:{parallel:"لمنطقة كبيرة واحتمال منتشر بالتساوي: أرجل متوازية على طول المنطقة، نقطة البدء نصف تباعد داخل الزاوية (IAMSAR).",
+creeping:"أرجل قصيرة على عرض المنطقة مع تقدّم زاحف — مناسب لشريط طويل ضيّق أو ساحل، لكنه أكثر انعطافاً.",
+expanding:"حول نقطة أخيرة معروفة بدقة جيدة: أرجل S,S,2S,2S,3S… بزوايا 90°، يبدأ بالأعلى احتمالاً في المركز.",
+sector:"حول نقطة دقيقة جداً: 7 أرجل بانعطافات 120° يميناً، أطوال R,R,2R,R,2R,R,R تعبر المركز مرتين. نصف القطر = نصف الطول الأصغر للمنطقة."},
+areaL:"طول المنطقة (م)",areaW:"عرض المنطقة (م)",heading:"اتجاه المحور الطويل (° من الشمال)",alt:"الارتفاع فوق الأرض AGL (م)",speed:"سرعة الهواء (م/ث)",endurance:"زمن الطيران لكل بطارية (دقيقة)",reserve:"احتياطي البطارية (%)",turn:"زمن كل انعطاف (ثانية)",wind:"سرعة الريح (م/ث)",windDir:"الريح قادمة من (°)",sweepMode:"طريقة عرض الكنس W",fov:"زاوية رؤية الكاميرا الأفقية (°)",detFactor:"عامل الكشف الفعّال من البصمة (%)",sweepManual:"عرض الكنس W يدوياً (م)",coverage:"عامل التغطية المستهدف C",podModel:"نموذج احتمالية الكشف POD",
+models:{inv:"المكعب العكسي Koopman — erf(√π·C/2)",rand:"بحث عشوائي — 1−e^(−C)",def:"مدى محدد — min(C,1)"},
+sweepModes:{cam:"من الكاميرا والارتفاع",manual:"يدوي (جداول IAMSAR)"},
+lat:"خط عرض نقطة الارتكاز (اختياري)",lon:"خط طول نقطة الارتكاز (اختياري)",
+datumNote:"نقطة الارتكاز هي مركز المنطقة (ونقطة البدء للمربع/القطاعي). الإحداثيات تُحوَّل محلياً بتقريب مستوٍ — دقيق لمناطق بضعة كيلومترات. اتركها كما هي إن لم تكن لديك إحداثيات، وستبقى ملفات التصدير حولها.",
+kpi:{pod:"احتمالية الكشف POD (تقدير نموذجي)",cov:"عامل التغطية C = W/S",sweep:"عرض الكنس W (م)",spacing:"تباعد المسارات S (م)",track:"طول المسار (كم)",time:"زمن المهمة (دقيقة)",batt:"بطاريات لازمة",legs:"عدد الأرجل",area:"مساحة المنطقة (كم²)",rate:"معدل تغطية منطقة النمط (كم²/ساعة)",usable:"زمن قابل للاستخدام/بطارية (د)",wp:"نقاط طريق"},
+play:"▶ تشغيل المسار",pause:"⏸ إيقاف مؤقت",reset:"↺ إعادة",animSpeed:"سرعة العرض",mapNote:"الشريط الشفاف حول المسار = عرض الكنس W الفعلي. النقطة البرتقالية = نقطة الارتكاز/المركز. التشغيل عرضٌ للمسار المحسوب نفسه، لا محاكاة منفصلة.",
+wpChip:n=>n+" نقطة طريق",
+podNote:"منحنى POD مقابل عامل التغطية C للنماذج الثلاثة، والنقطة المضيئة هي إعدادك الحالي. زيادة C (تباعد أضيق) ترفع POD لكنها تطيل المسار والبطاريات.",
+cmpHead:["النمط","الأرجل","المسار (كم)","الزمن (د)","بطاريات","POD"],
+legHead:["#","من (شرق، شمال) م","إلى (شرق، شمال) م","الطول (م)","الاتجاه (°)","سرعة أرضية (م/ث)","الزمن (ث)"],
+copy:"نسخ ملخص المهمة",copied:"نُسخ الملخص ✓",save:"حفظ المهمة",namePh:"اسم المهمة…",load:"تحميل",del:"حذف",noSaved:"لا مهام محفوظة بعد — احفظ إعدادك الحالي ليبقى على هذا الجهاز.",
+howT:"طريقة الاستخدام خطوة بخطوة",formulaT:"المعادلات والمصادر — بصراحة",
+how:`1) اختر النمط حسب ثقتك بنقطة الارتكاز (الوصف تحت الأزرار).<br>2) أدخل أبعاد المنطقة واتجاهها وارتفاع الطيران وسرعة المسيّرة وبطاريتها.<br>3) عرض الكنس: إما من الكاميرا (بصمة = 2×الارتفاع×tan(زاوية الرؤية/2)، ثم عامل كشف فعّال تقدّره حسب الهدف والتضاريس والإضاءة)، أو يدوياً من جداول IAMSAR لهدفك.<br>4) حرّك عامل التغطية C وراقب POD مقابل الزمن والبطاريات في لوحة التحكم.<br>5) أدخل الريح — تُصحَّح سرعة كل رجل أرضياً مع الانحراف (crab).<br>6) شغّل المسار على الخريطة، قارن الأنماط الأربعة، ثم صدّر GPX/KML/CSV لنظام طيرانك أو احفظ المهمة.<br>تنبيه: أداة تخطيط فقط — تحقق من قوانين الطيران المحلية وتصاريح منطقة البحث، وPOD تقدير نموذجي لا ضمان عثور.`,
+formula:`عامل التغطية (IAMSAR مجلد II، فصل 5): <b dir="ltr">C = W / S</b> ومنه التباعد <b dir="ltr">S = W / C</b>.<br>احتمالية الكشف (Koopman / Frost): مكعب عكسي <b dir="ltr">POD = erf(√π·C/2)</b>، عشوائي <b dir="ltr">1−e^(−C)</b>، مدى محدد <b dir="ltr">min(C,1)</b>. هذه تقديرات نموذجية تعتمد على صحة W لهدفك وظروفك.<br>بصمة الكاميرا: <b dir="ltr">2·AGL·tan(HFOV/2)</b> وعرض الكنس الفعّال = البصمة × عامل الكشف الذي تدخله.<br>سرعة أرضية مع تثبيت المسار: <b dir="ltr">√(Va²−Vcross²)+Valong</b>؛ إن تجاوزت الريح العرضية سرعة الهواء فالرجل غير قابلة للطيران على المسار وتُعلَّم.<br>البطاريات = سقف(زمن المهمة ÷ (التحمّل × (1−الاحتياطي))). زمن الانعطافات يُضاف لكل انعطاف.`,
+alerts:{alt:"الارتفاع فوق 120م — تحقق من حد الارتفاع القانوني في بلدك قبل الطيران.",windBad:"الريح تتجاوز سرعة الهواء في بعض الأرجل المعلَّمة ⚠ (عرضية أو معاكسة): تلك الأرجل غير قابلة للطيران على المسار، والزمن المعروض تقدير أدنى فقط — زد السرعة أو غيّر الاتجاه/الوقت.",capWarn:"التباعد ضيّق جداً لهذه المنطقة: حُدّ عدد المسارات عند 2000 لحماية الجهاز، فالتباعد الفعلي أوسع وPOD أقل — زد الارتفاع/W أو قلّل C أو صغّر المنطقة.",truncWarn:"المربع المتوسّع توقف عند حد الأرجل قبل تغطية المنطقة كاملة — زد التباعد (قلّل C) أو صغّر المنطقة.",moreRows:n=>`… و${n} رجل إضافية (التصدير يشمل الكل)`,totalRow:"المجموع + الانعطافات",batt:n=>`المهمة تحتاج ${n} بطارية — خطّط لتبديل/شحن ونقطة عودة آمنة.`,podLow:"POD أقل من 50% عند هذا التباعد — ضيّق التباعد (زد C) أو اخفض الارتفاع/زد W.",spacingBig:"التباعد S أكبر من عرض المنطقة: رجل واحدة تقريباً — راجع W أو C.",ok:"الخطة متماسكة: POD جيد وكل الأرجل قابلة للطيران بالريح المدخلة."},
+sabName:"صابونة AI",send:"إرسال",sabPh:"اسأل صابونة عن المشروع أو خطتك…",
+quick:["ما هذا المشروع؟","اشرح خطتي الحالية","ما عرض الكنس وعامل التغطية؟","أي نمط أختار؟","كيف أصدّر المهمة؟"],
+sabHello:"أهلاً! أنا صابونة AI 🔴 أشرح لك أنماط البحث والإنقاذ وأقرأ خطتك الحالية من لوحة التحكم. اسألني أي شيء.",
+logReady:"المخطّط جاهز",logCalc:(p,t,b)=>`أُعيد حساب ${p}: مسار ${t} كم، بطاريات ${b}`,logExport:f=>`صُدّر ${f}`,logSave:n=>`حُفظت مهمة «${n}»`,logLoad:n=>`حُمّلت مهمة «${n}»`,logDel:n=>`حُذفت مهمة «${n}»`},
+en:{dir:"ltr",langBtn:"العربية",title:"Drone SAR Search Pattern Planner",sub:"Real IAMSAR patterns · sweep width · coverage factor · Koopman POD",credit:"Programmer Mortada",
+dash:"Mission dashboard — live computed indicators",inputs:"Mission inputs",mapTitle:"Track map — live playback",compare:"All four patterns on the same inputs",legs:"Legs & waypoints table",exportT:"Export & save mission",logT:"Event log",
+patterns:{parallel:"Parallel track (PS)",creeping:"Creeping line (CS)",expanding:"Expanding square (SS)",sector:"Sector search (VS)"},
+pdesc:{parallel:"Large area, probability spread evenly: parallel legs along the long axis, commence point half a spacing inside the corner (IAMSAR).",
+creeping:"Short legs across the width with a creeping advance — good for a long narrow strip or coastline, but more turns.",
+expanding:"Around a fairly accurate last-known point: legs S,S,2S,2S,3S… with 90° turns, starting where probability peaks.",
+sector:"Around a very accurate datum: 7 legs, 120° starboard turns, lengths R,R,2R,R,2R,R,R crossing datum twice. Radius = half the smaller area side."},
+areaL:"Area length (m)",areaW:"Area width (m)",heading:"Long-axis heading (° from north)",alt:"Altitude AGL (m)",speed:"Airspeed (m/s)",endurance:"Flight time per battery (min)",reserve:"Battery reserve (%)",turn:"Time per turn (s)",wind:"Wind speed (m/s)",windDir:"Wind coming from (°)",sweepMode:"Sweep width W source",fov:"Camera horizontal FOV (°)",detFactor:"Effective detection factor of footprint (%)",sweepManual:"Sweep width W manual (m)",coverage:"Target coverage factor C",podModel:"POD model",
+models:{inv:"Koopman inverse-cube — erf(√π·C/2)",rand:"Random search — 1−e^(−C)",def:"Definite range — min(C,1)"},
+sweepModes:{cam:"From camera + altitude",manual:"Manual (IAMSAR tables)"},
+lat:"Datum latitude (optional)",lon:"Datum longitude (optional)",
+datumNote:"Datum is the area centre (start point for square/sector). Coordinates use a local flat-earth conversion — accurate over a few kilometres. Leave as-is if you have no coordinates; exports will sit around it.",
+kpi:{pod:"Probability of detection POD (model est.)",cov:"Coverage factor C = W/S",sweep:"Sweep width W (m)",spacing:"Track spacing S (m)",track:"Track length (km)",time:"Mission time (min)",batt:"Batteries needed",legs:"Legs",area:"Area (km²)",rate:"Pattern-area coverage rate (km²/h)",usable:"Usable time / battery (min)",wp:"Waypoints"},
+play:"▶ Play track",pause:"⏸ Pause",reset:"↺ Reset",animSpeed:"Playback speed",mapNote:"The translucent strip around the track is the real sweep width W. Orange dot = datum/centre. Playback flies the computed track itself, not a separate simulation.",
+wpChip:n=>n+" waypoints",
+podNote:"POD versus coverage factor C for the three models; the glowing dot is your current setting. Higher C (tighter spacing) raises POD but lengthens track and batteries.",
+cmpHead:["Pattern","Legs","Track (km)","Time (min)","Batteries","POD"],
+legHead:["#","From (E,N) m","To (E,N) m","Length (m)","Heading (°)","Ground speed (m/s)","Time (s)"],
+copy:"Copy mission summary",copied:"Summary copied ✓",save:"Save mission",namePh:"Mission name…",load:"Load",del:"Delete",noSaved:"No saved missions yet — save the current setup; it stays on this device.",
+howT:"How to use, step by step",formulaT:"Formulas & sources — honestly",
+how:`1) Pick the pattern by datum confidence (description under the buttons).<br>2) Enter area size/heading, altitude, drone speed and battery.<br>3) Sweep width: from camera (footprint = 2×AGL×tan(HFOV/2), times an effective detection factor you judge for target/terrain/light), or manual from IAMSAR tables for your target.<br>4) Slide coverage C and watch POD versus time/batteries on the dashboard.<br>5) Enter wind — each leg's ground speed is crab-corrected.<br>6) Play the track, compare all four patterns, then export GPX/KML/CSV or save.<br>Note: planning tool only — check local flight law and search-area permission; POD is a model estimate, not a guarantee.`,
+formula:`Coverage factor (IAMSAR Vol II ch.5): <b>C = W / S</b>, so spacing <b>S = W / C</b>.<br>POD (Koopman / Frost): inverse-cube <b>erf(√π·C/2)</b>, random <b>1−e^(−C)</b>, definite-range <b>min(C,1)</b>. Model estimates that hinge on W being right for your target and conditions.<br>Camera footprint: <b>2·AGL·tan(HFOV/2)</b>; effective W = footprint × your detection factor.<br>Track-held ground speed: <b>√(Va²−Vcross²)+Valong</b>; if crosswind exceeds airspeed the leg cannot hold track and is flagged.<br>Batteries = ceil(mission time ÷ (endurance × (1−reserve))). Turn time added per turn.`,
+alerts:{alt:"Altitude above 120 m — check your country's legal ceiling before flying.",windBad:"Wind exceeds airspeed on the ⚠ legs (cross or head): those legs cannot hold track and shown time is only a lower-bound estimate — raise speed or change heading/time.",capWarn:"Spacing too tight for this area: strips capped at 2000 to protect the device, so effective spacing is wider and POD lower — raise altitude/W, lower C, or shrink the area.",truncWarn:"Expanding square hit the leg cap before covering the whole area — widen spacing (lower C) or shrink the area.",moreRows:n=>`… and ${n} more legs (export includes all)`,totalRow:"Total + turns",batt:n=>`Mission needs ${n} batteries — plan swaps/charging and a safe return point.`,podLow:"POD under 50% at this spacing — tighten spacing (raise C) or lower altitude / raise W.",spacingBig:"Spacing S exceeds area width: roughly one leg — re-check W or C.",ok:"Plan is coherent: good POD and every leg flyable in the entered wind."},
+sabName:"Sabouna AI",send:"Send",sabPh:"Ask Sabouna about the project or your plan…",
+quick:["What is this project?","Explain my current plan","What are sweep width and coverage?","Which pattern should I choose?","How do I export the mission?"],
+sabHello:"Hi! I'm Sabouna AI 🔴 I explain search-and-rescue patterns and read your current plan from the dashboard. Ask me anything.",
+logReady:"planner ready",logCalc:(p,t,b)=>`recomputed ${p}: track ${t} km, batteries ${b}`,logExport:f=>`exported ${f}`,logSave:n=>`saved mission "${n}"`,logLoad:n=>`loaded mission "${n}"`,logDel:n=>`deleted mission "${n}"`}
+};
+let lang=localStorage.getItem("sarLang");if(lang!=="ar"&&lang!=="en")lang="ar";
+let pattern="parallel";
+let R=null, anim={t:0,playing:false,raf:0,last:0};
+const logs=[];
+function log(s){logs.unshift(new Date().toLocaleTimeString("en-GB")+"  "+s);logs.length=Math.min(logs.length,60);$("log").innerHTML=logs.slice(0,40).map(x=>x.replace(/</g,"&lt;")).join("<br>")}
+function num(id,def){const v=parseFloat($(id).value);return isFinite(v)?v:def}
+function inputs(){return{
+ len:clamp(num("inLen",1200),50,50000),wid:clamp(num("inWid",800),50,50000),head:((num("inHead",0)%360)+360)%360,
+ alt:clamp(num("inAlt",60),5,500),speed:clamp(num("inSpeed",10),1,40),end:clamp(num("inEnd",28),3,240),
+ res:clamp(num("inRes",25),0,80),turn:clamp(num("inTurn",6),0,60),wind:clamp(num("inWind",3),0,30),
+ windDir:((num("inWindDir",270)%360)+360)%360,mode:$("inSweepMode").value,
+ fov:clamp(num("inFov",82),20,170),det:clamp(num("inDet",55),5,100),sweepMan:clamp(num("inSweep",60),5,5000),
+ cov:clamp(num("inCov",1),0.2,2.5),model:$("inModel").value,
+ lat:clamp(num("inLat",33.3152),-89,89),lon:clamp(num("inLon",44.3661),-180,180)}}
+function sweepW(p){return p.mode==="manual"?p.sweepMan:2*p.alt*Math.tan(p.fov/2*D2R)*p.det/100}
+function podOf(C,model){if(model==="rand")return 1-Math.exp(-C);if(model==="def")return Math.min(C,1);return erf(Math.sqrt(Math.PI)*C/2)}
+/* local frame: x along long axis, y across. Rotate by heading to EN. */
+function rot(pt,headDeg){const h=headDeg*D2R;return[e=>e][0]([pt[0]*Math.sin(h)+pt[1]*Math.cos(h),pt[0]*Math.cos(h)-pt[1]*Math.sin(h)])}
+function genPattern(pat,p,S){
+ const pts=[];const L=p.len,Wd=p.wid;
+ if(pat==="parallel"||pat==="creeping"){
+   const along=pat==="parallel"?L:Wd, across=pat==="parallel"?Wd:L;
+   let n=Math.max(1,Math.ceil(across/S));const capped=n>2000;if(capped)n=2000;
+   const Seff=across/n;
+   for(let i=0;i<n;i++){const y=-across/2+Seff/2+i*Seff;
+     const a=[-along/2,y],b=[along/2,y];
+     if(i%2===0){pts.push(a,b)}else{pts.push(b,a)}}
+   const out=pat==="parallel"?pts:pts.map(q=>[q[1],q[0]]);
+   out.effS=Seff;out.capped=capped;return out;
+ }
+ if(pat==="expanding"){
+   const maxR=Math.min(L,Wd)/2,step=Math.min(S,2*maxR);
+   let pos=[0,0];pts.push([...pos]);
+   const dirs=[[1,0],[0,1],[-1,0],[0,-1]];let dir=0,leg=1,guard=0,truncated=false,done=false;
+   while(!done&&guard++<400){
+     for(let rep=0;rep<2&&!done;rep++){
+       const d=dirs[dir%4];pos=[pos[0]+d[0]*leg*step,pos[1]+d[1]*leg*step];pts.push([...pos]);dir++;
+       if(Math.max(Math.abs(pos[0]),Math.abs(pos[1]))>=maxR&&leg*step>=maxR)done=true;
+     }
+     leg++;
+   }
+   if(!done)truncated=true;
+   pts.effS=S;pts.truncated=truncated;return pts;
+ }
+ const Rr=Math.min(L,Wd)/2;let pos=[0,0];pts.push([...pos]);let hdg=0;
+ const lens=[1,1,2,1,2,1,1];
+ for(let i=0;i<lens.length;i++){const a=hdg*D2R;pos=[pos[0]+Math.sin(a)*lens[i]*Rr,pos[1]+Math.cos(a)*lens[i]*Rr];pts.push([...pos]);hdg=(hdg+120)%360}
+ const out=pts.map(q=>[q[1],q[0]]);out.effS=S;return out;
+}
+function compute(pat,p){
+ const W=sweepW(p),Starget=W/p.cov;
+ const local=genPattern(pat,p,Starget);
+ const S=local.effS||Starget,C=W/S,pod=podOf(C,p.model);
+ const en=local.map(q=>rot(q,p.head));
+ const windTo=(p.windDir+180)%360*D2R;
+ const wv=[p.wind*Math.sin(windTo),p.wind*Math.cos(windTo)]; // EN wind vector (toward)
+ const legs=[];let track=0,time=0,windBad=false;
+ for(let i=1;i<en.length;i++){
+   const dx=en[i][0]-en[i-1][0],dy=en[i][1]-en[i-1][1],len=Math.hypot(dx,dy);
+   if(len<0.01)continue;
+   const ux=dx/len,uy=dy/len;
+   const along=wv[0]*ux+wv[1]*uy, cross=Math.abs(wv[0]*uy-wv[1]*ux);
+   let gs,infeasible=false;
+   if(cross>=p.speed){gs=Math.max(0.5,along);infeasible=true}
+   else{gs=Math.sqrt(p.speed*p.speed-cross*cross)+along;if(gs<=0){gs=0.5;infeasible=true}}
+   if(infeasible)windBad=true;
+   const t=len/gs;track+=len;time+=t;
+   legs.push({from:en[i-1],to:en[i],len,hdg:((Math.atan2(dx,dy)*R2D)+360)%360,gs,t,infeasible});
+ }
+ const turns=Math.max(0,legs.length-1);
+ time+=turns*p.turn;
+ const usable=p.end*(1-p.res/100);
+ const batt=Math.max(1,Math.ceil((time/60)/usable));
+ const areaKm2=p.len*p.wid/1e6;
+ const searchedKm2=(pat==="sector"?Math.PI*Math.pow(Math.min(p.len,p.wid)/2,2):
+   pat==="expanding"?Math.pow(Math.min(p.len,p.wid),2):p.len*p.wid)/1e6;
+ return{pat,W,S,C,pod,en,legs,track,time,turns,usable,batt,areaKm2,searchedKm2,
+   rate:time>0?searchedKm2/(time/3600):0,windBad,capped:!!local.capped,truncated:!!local.truncated,p};
+}
+const _fmtCache={};function fmt(v,d=1){const k=lang+d;if(!_fmtCache[k])_fmtCache[k]=new Intl.NumberFormat(lang==="ar"?"ar-EG":"en-US",{minimumFractionDigits:d,maximumFractionDigits:d});return _fmtCache[k].format(v)}
+function render(){
+ const t=I[lang],p=inputs();R=compute(pattern,p);
+ $("covVal").textContent=p.cov.toFixed(2);
+ $("fovWrap").style.display=p.mode==="cam"?"":"none";
+ $("detWrap").style.display=p.mode==="cam"?"":"none";
+ $("manWrap").style.display=p.mode==="manual"?"":"none";
+ $("patternDesc").textContent=t.pdesc[pattern];
+ const k=t.kpi;
+ const cards=[
+  [k.pod,(R.pod*100).toFixed(1)+"%",R.pod*100],
+  [k.cov,R.C.toFixed(2),R.C/2.5*100],
+  [k.sweep,fmt(R.W,0),clamp(R.W/300*100,2,100)],
+  [k.spacing,fmt(R.S,0),clamp(R.S/300*100,2,100)],
+  [k.track,fmt(R.track/1000,2),clamp(R.track/1000/30*100,2,100)],
+  [k.time,fmt(R.time/60,1),clamp(R.time/60/180*100,2,100)],
+  [k.batt,String(R.batt),clamp(R.batt/8*100,4,100)],
+  [k.legs,String(R.legs.length),clamp(R.legs.length/60*100,3,100)],
+  [k.area,fmt(R.areaKm2,3),clamp(R.areaKm2/5*100,2,100)],
+  [k.rate,fmt(R.rate,2),clamp(R.rate/3*100,2,100)],
+  [k.usable,fmt(R.usable,1),clamp(R.usable/60*100,2,100)],
+  [k.wp,String(R.en.length),clamp(R.en.length/80*100,3,100)]];
+ $("kpis").innerHTML=cards.map(c=>`<div class="kpi"><div class="v">${c[1]}</div><div class="l">${c[0]}</div><div class="bar"><i style="width:${clamp(c[2],0,100)}%"></i></div></div>`).join("");
+ const al=[];
+ if(p.alt>120)al.push(["warn",t.alerts.alt]);
+ if(R.windBad)al.push(["bad",t.alerts.windBad]);
+ if(R.batt>1)al.push(["warn",t.alerts.batt(R.batt)]);
+ if(R.pod<0.5)al.push(["warn",t.alerts.podLow]);
+ const acrossDim=pattern==="parallel"?p.wid:pattern==="creeping"?p.len:Math.min(p.len,p.wid);
+ if(R.S>acrossDim&&pattern!=="sector")al.push(["warn",t.alerts.spacingBig]);
+ if(R.capped)al.push(["bad",t.alerts.capWarn]);
+ if(R.truncated)al.push(["warn",t.alerts.truncWarn]);
+ if(!al.length)al.push(["good",t.alerts.ok]);
+ $("alerts").innerHTML=al.map(a=>`<div class="alert ${a[0]}">${a[1]}</div>`).join("");
+ // compare
+ const rows=["parallel","creeping","expanding","sector"].map(pat=>pat===pattern?R:compute(pat,p));
+ $("cmpTable").innerHTML="<tr>"+t.cmpHead.map(h=>`<th>${h}</th>`).join("")+"</tr>"+
+  rows.map(r=>`<tr class="${r.pat===pattern?"hl":""}"><td>${t.patterns[r.pat]}</td><td dir="ltr">${r.legs.length}</td><td dir="ltr">${fmt(r.track/1000,2)}</td><td dir="ltr">${fmt(r.time/60,1)}</td><td dir="ltr">${r.batt}</td><td dir="ltr">${(r.pod*100).toFixed(1)}%</td></tr>`).join("");
+ // legs
+ const shown=R.legs.slice(0,300);
+ $("legTable").innerHTML="<tr>"+t.legHead.map(h=>`<th scope="col">${h}</th>`).join("")+"</tr>"+
+  shown.map((l,i)=>`<tr><td dir="ltr">${i+1}${l.infeasible?" ⚠":""}</td><td dir="ltr">${fmt(l.from[0],0)}, ${fmt(l.from[1],0)}</td><td dir="ltr">${fmt(l.to[0],0)}, ${fmt(l.to[1],0)}</td><td dir="ltr">${fmt(l.len,0)}</td><td dir="ltr">${fmt(Math.round(l.hdg)%360,0)}°</td><td dir="ltr">${l.infeasible?"—":fmt(l.gs,1)}</td><td dir="ltr">${l.infeasible?"—":fmt(l.t,0)}</td></tr>`).join("")+
+  (R.legs.length>300?`<tr><td colspan="7">${t.alerts.moreRows(R.legs.length-300)}</td></tr>`:"")+
+  `<tr class="hl"><td colspan="3">${t.alerts.totalRow}</td><td dir="ltr">${fmt(R.track,0)}</td><td></td><td></td><td dir="ltr">${fmt(R.time,0)}</td></tr>`;
+ $("wpChip").textContent=t.wpChip(R.en.length);
+ drawMap();drawPod();
+}
+function bounds(){let xs=R.en.map(q=>q[0]),ys=R.en.map(q=>q[1]);
+ // include area corners
+ const p=R.p;[[-p.len/2,-p.wid/2],[p.len/2,-p.wid/2],[p.len/2,p.wid/2],[-p.len/2,p.wid/2]].forEach(c=>{const e=rot(c,p.head);xs.push(e[0]);ys.push(e[1])});
+ let minX=1e18,maxX=-1e18,minY=1e18,maxY=-1e18;
+ for(let i=0;i<xs.length;i++){if(xs[i]<minX)minX=xs[i];if(xs[i]>maxX)maxX=xs[i];if(ys[i]<minY)minY=ys[i];if(ys[i]>maxY)maxY=ys[i]}
+ const pad=Math.max(60,(maxX-minX)*0.08,R.W*0.6);
+ return{minX:minX-pad,maxX:maxX+pad,minY:minY-pad,maxY:maxY+pad}}
+function drawMap(){
+ const cv=$("map"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height,b=bounds();
+ const sc=Math.min(W/(b.maxX-b.minX),H/(b.maxY-b.minY));
+ const X=x=>(x-b.minX)*sc+(W-(b.maxX-b.minX)*sc)/2, Y=y=>H-((y-b.minY)*sc+(H-(b.maxY-b.minY)*sc)/2);
+ ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle="rgba(125,211,252,.12)";ctx.lineWidth=1;
+ const rawStep=(b.maxX-b.minX)/6,mag=Math.pow(10,Math.floor(Math.log10(rawStep)||0));
+ const step=[1,2,5,10].map(m=>m*mag).find(s=>s>=rawStep)||10*mag;
+ const fs=Math.round(13*1160/Math.max(300,cv.clientWidth||1160));
+ for(let gx=Math.ceil(b.minX/step)*step;gx<b.maxX;gx+=step){ctx.beginPath();ctx.moveTo(X(gx),0);ctx.lineTo(X(gx),H);ctx.stroke()}
+ for(let gy=Math.ceil(b.minY/step)*step;gy<b.maxY;gy+=step){ctx.beginPath();ctx.moveTo(0,Y(gy));ctx.lineTo(W,Y(gy));ctx.stroke()}
+ 
+ // area rect
+ const p=R.p,corners=[[-p.len/2,-p.wid/2],[p.len/2,-p.wid/2],[p.len/2,p.wid/2],[-p.len/2,p.wid/2]].map(c=>rot(c,p.head));
+ ctx.beginPath();corners.forEach((c,i)=>i?ctx.lineTo(X(c[0]),Y(c[1])):ctx.moveTo(X(c[0]),Y(c[1])));ctx.closePath();
+ ctx.fillStyle="rgba(34,211,238,.06)";ctx.fill();ctx.strokeStyle="rgba(245,158,11,.75)";ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+ // sweep strip (full planned)
+ ctx.lineCap="butt";ctx.lineJoin="round";
+ ctx.beginPath();R.en.forEach((q,i)=>i?ctx.lineTo(X(q[0]),Y(q[1])):ctx.moveTo(X(q[0]),Y(q[1])));
+ ctx.strokeStyle="rgba(52,211,153,.20)";ctx.lineWidth=Math.max(2,R.W*sc);ctx.stroke();
+ // flown portion
+ const frac=R.time>0?clamp(anim.t/R.time,0,1):0;let remain=anim.t;const flown=[R.en[0]];
+ for(let li=0;li<R.legs.length;li++){const l=R.legs[li];if(remain<=0)break;
+   if(remain>=l.t){flown.push(l.to);remain-=l.t;if(li<R.legs.length-1)remain-=R.p.turn}
+   else{const f=l.t>0?remain/l.t:0;flown.push([l.from[0]+(l.to[0]-l.from[0])*f,l.from[1]+(l.to[1]-l.from[1])*f]);remain=0}}
+ if(flown.length>1){ctx.beginPath();flown.forEach((q,i)=>i?ctx.lineTo(X(q[0]),Y(q[1])):ctx.moveTo(X(q[0]),Y(q[1])));
+   ctx.strokeStyle="rgba(52,211,153,.45)";ctx.lineWidth=Math.max(2,R.W*sc);ctx.stroke()}
+ // track line
+ ctx.beginPath();R.en.forEach((q,i)=>i?ctx.lineTo(X(q[0]),Y(q[1])):ctx.moveTo(X(q[0]),Y(q[1])));
+ ctx.strokeStyle="#22d3ee";ctx.lineWidth=2.4;ctx.stroke();
+ // waypoints
+ ctx.fillStyle="#eaf6ff";const dotStep=Math.max(1,Math.ceil(R.en.length/400));for(let i=0;i<R.en.length;i+=dotStep){const q=R.en[i];ctx.beginPath();ctx.arc(X(q[0]),Y(q[1]),3,0,7);ctx.fill()}
+ // datum
+ ctx.fillStyle="#f59e0b";ctx.beginPath();ctx.arc(X(0),Y(0),6,0,7);ctx.fill();
+ ctx.strokeStyle="#fff";ctx.lineWidth=1.6;ctx.stroke();
+ // drone at flown end
+ const d=flown[flown.length-1];
+ if(d){ctx.save();ctx.translate(X(d[0]),Y(d[1]));
+   ctx.strokeStyle="#fff";ctx.lineWidth=2.4;
+   [[-11,-11],[11,-11],[-11,11],[11,11]].forEach(o=>{ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(o[0],o[1]);ctx.stroke();
+     ctx.beginPath();ctx.arc(o[0],o[1],6,0,7);ctx.strokeStyle="rgba(34,211,238,.9)";ctx.stroke();ctx.strokeStyle="#fff"});
+   ctx.fillStyle="#ef4444";ctx.beginPath();ctx.arc(0,0,5.5,0,7);ctx.fill();ctx.restore()}
+ ctx.fillStyle="rgba(234,246,255,.92)";ctx.font="bold "+fs+"px system-ui";
+ ctx.fillText(step+" m",12,H-12);ctx.fillText("N ↑",W-fs*3,fs+10);
+ $("progChip").textContent=Math.round(frac*100)+"% · "+Math.floor(anim.t/60)+":"+String(Math.floor(anim.t%60)).padStart(2,"0");
+}
+function drawPod(){
+ const cv=$("podChart"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+ ctx.clearRect(0,0,W,H);
+ const L=64,Rm=24,T=26,B=44,pw=W-L-Rm,ph=H-T-B,maxC=2.5;
+ ctx.strokeStyle="rgba(159,195,216,.35)";ctx.lineWidth=1;
+ ctx.strokeRect(L,T,pw,ph);
+ ctx.fillStyle="#9fc3d8";ctx.font=Math.round(13*1160/Math.max(300,cv.clientWidth||1160))+"px system-ui";
+ for(let g=0;g<=4;g++){const y=T+ph-g/4*ph;ctx.fillText((g*25)+"%",L-42,y+4);
+   ctx.strokeStyle="rgba(125,211,252,.12)";ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke()}
+ for(let c=0;c<=2.5;c+=0.5){const x=L+c/maxC*pw;ctx.fillText(c.toFixed(1),x-8,H-18)}
+ ctx.fillText("C",L+pw/2,H-2);ctx.fillText("POD",L-42,T-8);
+ const series=[["inv","#22d3ee"],["rand","#f59e0b"],["def","#34d399"]];
+ const t=I[lang];
+ series.forEach(([m,col],si)=>{
+   ctx.beginPath();
+   for(let i=0;i<=100;i++){const c=i/100*maxC,x=L+c/maxC*pw,y=T+ph-podOf(c,m)*ph;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+   ctx.strokeStyle=col;ctx.lineWidth=m===R.p.model?3.4:1.8;ctx.stroke();
+   ctx.fillStyle=col;ctx.fillText(t.models[m].split("—")[0].trim(),L+14,T+20+si*20);
+ });
+ const cx=L+clamp(R.C,0,maxC)/maxC*pw,cy=T+ph-R.pod*ph;
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(cx,cy,6,0,7);ctx.fill();
+ ctx.strokeStyle="#ef4444";ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle="#fff";ctx.fillText("C="+R.C.toFixed(2)+" · "+(R.pod*100).toFixed(1)+"%",Math.min(cx+12,L+pw-150),Math.max(cy-12,T+16));
+}
+/* animation */
+function tick(ts){
+ if(!anim.playing)return;
+ if(anim.last){const dt=Math.min(0.1,(ts-anim.last)/1000);const rate=parseFloat($("animSpeed").value)||16;
+   anim.t+=dt*rate;
+   if(anim.t>=R.time){anim.t=R.time;anim.playing=false;$("playBtn").textContent=I[lang].play}}
+ anim.last=ts;drawMap();
+ if(anim.playing)anim.raf=requestAnimationFrame(tick);
+}
+$("playBtn").onclick=()=>{if(anim.t>=R.time)anim.t=0;anim.playing=!anim.playing;anim.last=0;cancelAnimationFrame(anim.raf);
+ $("playBtn").textContent=anim.playing?I[lang].pause:I[lang].play;
+ if(anim.playing)anim.raf=requestAnimationFrame(tick)};
+$("resetBtn").onclick=()=>{anim.t=0;anim.playing=false;cancelAnimationFrame(anim.raf);$("playBtn").textContent=I[lang].play;drawMap()};
+/* export */
+function toLatLon(q,p){const dLat=q[1]/111320,dLon=q[0]/(111320*Math.max(0.01,Math.cos(p.lat*D2R)));let lon=p.lon+dLon;lon=((lon+540)%360)-180;return[clamp(p.lat+dLat,-90,90),lon]}
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function summaryText(){const t=I[lang];
+ return `${t.title} — ${t.credit}\n${t.patterns[pattern]} | ${t.kpi.area}: ${R.areaKm2.toFixed(3)} | W=${R.W.toFixed(0)}m S=${R.S.toFixed(0)}m C=${R.C.toFixed(2)} POD=${(R.pod*100).toFixed(1)}%\n${t.kpi.track}: ${(R.track/1000).toFixed(2)} | ${t.kpi.time}: ${(R.time/60).toFixed(1)} | ${t.kpi.batt}: ${R.batt} | ${t.kpi.legs}: ${R.legs.length}\nhttps://murtaza-omr.github.io/drone-sar-search-planner/`}
+document.querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>{
+ const f=b.dataset.exp,p=R.p,ll=R.en.map(q=>toLatLon(q,p));
+ if(f==="csv")download("sar-waypoints.csv","index,lat,lon,east_m,north_m,alt_m\n"+ll.map((c,i)=>`${i+1},${c[0].toFixed(7)},${c[1].toFixed(7)},${R.en[i][0].toFixed(1)},${R.en[i][1].toFixed(1)},${p.alt}`).join("\n"),"text/csv");
+ if(f==="gpx")download("sar-mission.gpx",`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Drone SAR Search Planner - Programmer Mortada" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>SAR ${pattern}</name><trkseg>\n`+ll.map(c=>`<trkpt lat="${c[0].toFixed(7)}" lon="${c[1].toFixed(7)}"></trkpt>`).join("\n")+`\n</trkseg></trk></gpx>`,"application/gpx+xml");
+ if(f==="kml")download("sar-mission.kml",`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>SAR ${pattern} - Programmer Mortada</name><Placemark><name>Search track</name><LineString><altitudeMode>relativeToGround</altitudeMode><coordinates>\n`+ll.map(c=>`${c[1].toFixed(7)},${c[0].toFixed(7)},${p.alt}`).join(" ")+`\n</coordinates></LineString></Placemark></Document></kml>`,"application/vnd.google-earth.kml+xml");
+ if(f==="json")download("sar-mission.json",JSON.stringify({project:"Drone SAR Search Pattern Planner",by:"Programmer Mortada",pattern,inputs:p,results:{sweepW_m:R.W,spacing_m:R.S,coverage:R.C,pod:R.pod,track_m:R.track,time_s:R.time,batteries:R.batt,legs:R.legs.length},waypoints:ll.map((c,i)=>({i:i+1,lat:c[0],lon:c[1],east_m:R.en[i][0],north_m:R.en[i][1],alt_m:p.alt}))},null,2),"application/json");
+ log(I[lang].logExport(f.toUpperCase()));
+});
+$("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(summaryText());$("copyBtn").textContent=I[lang].copied;setTimeout(applyLang,1600)}catch(e){prompt("",summaryText())}};
+/* saved missions */
+const LS="sarMissions";
+function saved(){try{const v=JSON.parse(localStorage.getItem(LS));return Array.isArray(v)?v.filter(m=>m&&typeof m.name==="string"&&m.fields&&typeof m.fields==="object"):[]}catch(e){return[]}}
+function renderSaved(){const t=I[lang],list=saved();
+ $("savedList").innerHTML=list.length?list.map((m,i)=>`<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:10px 14px"><span><b>${m.name.replace(/</g,"&lt;")}</b> <span class="chip">${t.patterns[m.pattern]||"?"}</span></span><span class="row"><button class="ghost" data-load="${i}" type="button">${t.load}</button><button class="warnb" data-del="${i}" type="button">${t.del}</button></span></div>`).join(""):`<p class="note">${t.noSaved}</p>`;
+ document.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{const m=saved()[+b.dataset.load];if(!m)return;
+   pattern=["parallel","creeping","expanding","sector"].includes(m.pattern)?m.pattern:"parallel";
+   Object.entries(m.fields).forEach(([id,v])=>{if($(id))$(id).value=v});
+   $("inSweepMode").dataset.v=$("inSweepMode").value;$("inModel").dataset.v=$("inModel").value;
+   anim.t=0;anim.playing=false;cancelAnimationFrame(anim.raf);$("playBtn").textContent=t.play;
+   buildSeg();render();log(t.logLoad(m.name))});
+ document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const l=saved();const n=l[+b.dataset.del].name;l.splice(+b.dataset.del,1);localStorage.setItem(LS,JSON.stringify(l));renderSaved();log(t.logDel(n))});
+}
+const FIELD_IDS=["inLen","inWid","inHead","inAlt","inSpeed","inEnd","inRes","inTurn","inWind","inWindDir","inSweepMode","inFov","inDet","inSweep","inCov","inModel","inLat","inLon"];
+$("saveBtn").onclick=()=>{const name=$("missionName").value.trim()||("SAR "+new Date().toLocaleString());
+ const fields={};FIELD_IDS.forEach(id=>fields[id]=$(id).value);
+ const l=saved();l.unshift({name,pattern,fields});try{localStorage.setItem(LS,JSON.stringify(l.slice(0,30)))}catch(e){}
+ $("missionName").value="";renderSaved();log(I[lang].logSave(name))};
+/* language */
+function buildSeg(){const t=I[lang];
+ $("patternSeg").innerHTML=Object.keys(t.patterns).map(k=>`<button type="button" data-pat="${k}" aria-pressed="${k===pattern}" class="${k===pattern?"on":""}">${t.patterns[k]}</button>`).join("");
+ document.querySelectorAll("[data-pat]").forEach(b=>b.onclick=()=>{if(b.dataset.pat===pattern)return;pattern=b.dataset.pat;anim.t=0;buildSeg();render();log(I[lang].logCalc(I[lang].patterns[pattern],(R.track/1000).toFixed(2),R.batt))});
+}
+function applyLang(){const t=I[lang];
+ document.documentElement.lang=lang;document.documentElement.dir=t.dir;
+ $("tTitle").textContent=t.title;$("tSub").textContent=t.sub;$("tCredit").textContent=t.credit;
+ $("footCredit").textContent=t.title+" · "+t.credit;
+ $("langBtn").textContent=t.langBtn;
+ document.querySelectorAll("[data-i]").forEach(el=>{const v=t[el.dataset.i];if(typeof v==="string")el.textContent=v});
+ $("inSweepMode").innerHTML=Object.entries(t.sweepModes).map(([v,s])=>`<option value="${v}">${s}</option>`).join("");
+ const sm=$("inSweepMode");sm.value=sm.dataset.v||"cam";
+ $("inModel").innerHTML=Object.entries(t.models).map(([v,s])=>`<option value="${v}">${s}</option>`).join("");
+ $("inModel").value=$("inModel").dataset.v||"inv";
+ $("playBtn").textContent=anim.playing?t.pause:t.play;$("resetBtn").textContent=t.reset;
+ $("copyBtn").textContent=t.copy;$("saveBtn").textContent=t.save;$("missionName").placeholder=t.namePh;
+ $("howBody").innerHTML=t.how;$("formulaBody").innerHTML=t.formula;
+ $("sabInput").placeholder=t.sabPh;
+ $("sabQuick").innerHTML=t.quick.map(q=>`<button type="button">${q}</button>`).join("");
+ document.querySelectorAll("#sabQuick button").forEach(b=>b.onclick=()=>askSab(b.textContent));
+ buildSeg();renderSaved();render();
+}
+$("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";localStorage.setItem("sarLang",lang);applyLang()};
+FIELD_IDS.forEach(id=>{$(id).addEventListener("input",()=>{if(id==="inSweepMode")$(id).dataset.v=$(id).value;if(id==="inModel")$(id).dataset.v=$(id).value;render()})});
+/* Sabouna */
+const sabBtn=$("sabBtn"),sabPanel=$("sabPanel");
+document.addEventListener("pointermove",moveEyes);document.addEventListener("pointerdown",moveEyes);
+function moveEyes(e){const r=sabBtn.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const dx=clamp((e.clientX-cx)/28,-4,4),dy=clamp((e.clientY-cy)/28,-3,4);
+ sabBtn.querySelectorAll(".eye").forEach(eye=>eye.style.transform=`translate(${dx}px,${dy}px)`)}
+let sabOpened=false;
+function setSab(open){sabPanel.classList.toggle("open",open);sabBtn.setAttribute("aria-expanded",String(open));
+ if(open&&!sabOpened){sabOpened=true;addMsg(I[lang].sabHello,"bot")}}
+sabBtn.onclick=()=>setSab(!sabPanel.classList.contains("open"));
+$("sabClose").onclick=()=>setSab(false);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")setSab(false)});
+function addMsg(text,who){const d=document.createElement("div");d.className="msg "+who;d.textContent=text;$("sabMsgs").appendChild(d);$("sabMsgs").scrollTop=1e9;return d}
+const history=[]; // remote turns only — local plan data never leaves the device
+function localAnswer(q){
+ const t=I[lang],s=q.toLowerCase(),ar=lang==="ar";
+ const has=(...ws)=>ws.some(w=>s.includes(w));
+ if(has("ما هذا","what is this","المشروع","project")&&!has("خطتي","plan"))
+  return ar?"هذا مخطّط أنماط بحث وإنقاذ للمسيّرات من المبرمج مرتضى: يبني أنماط IAMSAR الأربعة الحقيقية (متوازٍ، زاحف، مربع متوسّع، قطاعي)، يحسب عرض الكنس W والتباعد S=W/C واحتمالية الكشف POD بنماذج Koopman، يصحّح زمن كل رجل بالريح، يحسب البطاريات، ويصدّر GPX/KML/CSV لنظام الطيران."
+          :"This is the Drone SAR Search Pattern Planner by Programmer Mortada: it builds the four real IAMSAR patterns (parallel, creeping, expanding square, sector), computes sweep width W, spacing S=W/C and Koopman POD, wind-corrects every leg, counts batteries, and exports GPX/KML/CSV.";
+ if(has("خطتي","plan","current","الحالية"))
+  return ar?`خطتك الحالية: نمط «${t.patterns[pattern]}» على منطقة ${fmt(R.p.len,0)}×${fmt(R.p.wid,0)}م، W=${fmt(R.W,0)}م، تباعد ${fmt(R.S,0)}م، C=${R.C.toFixed(2)}، POD=${(R.pod*100).toFixed(1)}%، مسار ${(R.track/1000).toFixed(2)}كم في ${(R.time/60).toFixed(1)} دقيقة، ${R.batt} بطارية، ${R.legs.length} رجل.`
+          :`Your current plan: ${t.patterns[pattern]} over ${fmt(R.p.len,0)}×${fmt(R.p.wid,0)} m, W=${fmt(R.W,0)} m, spacing ${fmt(R.S,0)} m, C=${R.C.toFixed(2)}, POD=${(R.pod*100).toFixed(1)}%, track ${(R.track/1000).toFixed(2)} km in ${(R.time/60).toFixed(1)} min, ${R.batt} batteries, ${R.legs.length} legs.`;
+ if(has("كنس","sweep","تغطية","coverage","تباعد","spacing"))
+  return ar?`عرض الكنس W هو العرض الفعّال الذي يكشف فيه الحساس/الكاميرا الهدف — عندك الآن ${fmt(R.W,0)}م. عامل التغطية C=W/S؛ عند C=1 التباعد يساوي W. زد C لتباعد أضيق وPOD أعلى مقابل مسار أطول وبطاريات أكثر.`
+          :`Sweep width W is the effective width over which your sensor detects the target — yours is ${fmt(R.W,0)} m now. Coverage C=W/S; at C=1 spacing equals W. Raise C for tighter spacing and higher POD, at the cost of a longer track and more batteries.`;
+ if(has("نمط","pattern","أختار","choose","which"))
+  return ar?"اختر حسب ثقتك بنقطة الارتكاز: دقيقة جداً → قطاعي؛ جيدة → مربع متوسّع؛ منطقة كبيرة منتشرة → متوازٍ؛ شريط طويل ضيّق/ساحل → زاحف. جدول المقارنة يحسب الأربعة بنفس مدخلاتك."
+          :"Choose by datum confidence: very accurate → sector; good → expanding square; large diffuse area → parallel; long narrow strip/coast → creeping. The comparison table computes all four on your inputs.";
+ if(has("أصدّر","تصدير","export","gpx","kml","csv"))
+  return ar?"من قسم التصدير: GPX/KML للخرائط وأنظمة الطيران، CSV لنقاط الطريق مع الإحداثيات، JSON للمهمة كاملة. تأكد من إدخال خطي العرض والطول لنقطة الارتكاز قبل التصدير."
+          :"From the export section: GPX/KML for maps and flight systems, CSV waypoints with coordinates, JSON for the full mission. Set datum lat/lon before exporting.";
+ if(has("pod","احتمالية","كشف","detection"))
+  return ar?`POD عندك ${(R.pod*100).toFixed(1)}% بالنموذج المختار وعند C=${R.C.toFixed(2)}. هي تقدير نموذجي (Koopman) يعتمد على صحة W لهدفك وظروفك — ليست ضمان عثور.`
+          :`Your POD is ${(R.pod*100).toFixed(1)}% with the chosen model at C=${R.C.toFixed(2)}. It is a Koopman model estimate hinging on W for your target/conditions — not a guarantee.`;
+ if(has("بطارية","بطاريات","battery","batteries"))
+  return ar?`تحتاج ${R.batt} بطارية: زمن المهمة ${(R.time/60).toFixed(1)} دقيقة، والقابل للاستخدام من كل بطارية ${fmt(R.usable,1)} دقيقة بعد الاحتياطي.`
+          :`You need ${R.batt} batteries: mission ${(R.time/60).toFixed(1)} min, usable per battery ${fmt(R.usable,1)} min after reserve.`;
+ if(has("من صنع","من طور","طوّرك","المطوّر","المطور","who made","who developed","developer","created you"))
+  return ar?"صنعني وطوّرني المبرمج مرتضى، وهو صاحب هذا المشروع أيضاً.":"I was made and developed by Programmer Mortada, who also built this project.";
+ if(has("اسمك","your name","من أنت","من انت","who are you"))
+  return ar?"أنا صابونة AI 🔴 مساعدك داخل هذا المشروع.":"I'm Sabouna AI 🔴 your assistant inside this project.";
+ return null;
+}
+async function askSab(q){
+ if(!q.trim())return;
+ addMsg(q,"me");
+ const local=localAnswer(q);
+ if(local){addMsg(local,"bot");return}
+ const think=addMsg(lang==="ar"?"صابونة تفكّر…":"Sabouna is thinking…","bot think");
+ try{
+  const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:q,project:"Drone SAR Search Pattern Planner",lang,history:history.slice(-10)})});
+  history.push({role:"user",content:q});
+  const data=await res.json().catch(()=>({}));
+  think.remove();
+  if(res.ok&&data.reply){addMsg(data.reply,"bot");history.push({role:"assistant",content:data.reply})}
+  else addMsg(data.error||(lang==="ar"?"خدمة صابونة العامة غير متاحة الآن — أسئلة المشروع والخطة أجيب عنها محلياً فوراً.":"Sabouna's general service is unavailable right now — project and plan questions I answer locally instantly."),"bot");
+ }catch(e){think.remove();addMsg(lang==="ar"?"تعذّر الوصول إلى خدمة صابونة العامة الآن — أسئلة المشروع والخطة أجيب عنها محلياً فوراً.":"Couldn't reach Sabouna's general service now — project and plan questions I answer locally instantly.","bot")}
+}
+$("sabForm").onsubmit=e=>{e.preventDefault();const v=$("sabInput").value;$("sabInput").value="";askSab(v)};
+applyLang();log(I[lang].logReady);
+</script>
+</body>
+</html>
