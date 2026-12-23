@@ -9,5 +9,5 @@
 <circle cx="1010" cy="85" r="16" fill="#ef4444"/><circle cx="1004" cy="82" r="4" fill="#fff"/><circle cx="1017" cy="82" r="4" fill="#fff"/>
 <text x="60" y="120" font-family="Segoe UI,Arial" font-size="54" font-weight="800" fill="#ffffff">Drone SAR Search Planner</text>
 <text x="60" y="175" font-family="Segoe UI,Arial" font-size="34" fill="#cffafe">IAMSAR patterns · Sweep width · Koopman POD</text>
-<text x="60" y="235" font-family="Segoe UI,Arial" font-size="30" font-weight="700" fill="#fbbf24">المبرمج مرتضى | Programmer Mortada</text>
+<text x="60" y="235" font-family="Segoe UI,Arial" font-size="30" font-weight="700" fill="#fbbf24">المطور مرتضى | Developer Mortada</text>
 </svg>
