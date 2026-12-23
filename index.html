@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مخطّط أنماط بحث وإنقاذ المسيّرات | Drone SAR Search Pattern Planner — المبرمج مرتضى</title>
-<meta name="description" content="Real IAMSAR drone search-and-rescue pattern planner: sweep width, coverage factor, Koopman POD, wind-corrected leg times, batteries, GPX/KML/CSV export. By Programmer Mortada.">
+<title>مخطّط أنماط بحث وإنقاذ المسيّرات | Drone SAR Search Pattern Planner — المطور مرتضى</title>
+<meta name="description" content="Real IAMSAR drone search-and-rescue pattern planner: sweep width, coverage factor, Koopman POD, wind-corrected leg times, batteries, GPX/KML/CSV export. By Developer Mortada.">
 <style>
 :root{--bg:#071018;--panel:rgba(16,34,48,.78);--panel2:rgba(22,46,64,.72);--line:rgba(125,211,252,.22);--txt:#eaf6ff;--mut:#9fc3d8;--acc:#22d3ee;--acc2:#f59e0b;--good:#34d399;--bad:#fb7185;--warn:#fbbf24;--r:18px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -195,7 +195,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const D2R=Math.PI/180,R2D=180/Math.PI;
 function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
 const I={
-ar:{dir:"rtl",langBtn:"English",title:"مخطّط أنماط بحث وإنقاذ المسيّرات",sub:"أنماط IAMSAR حقيقية · عرض كنس · عامل تغطية · احتمالية كشف Koopman",credit:"المبرمج مرتضى",
+ar:{dir:"rtl",langBtn:"English",title:"مخطّط أنماط بحث وإنقاذ المسيّرات",sub:"أنماط IAMSAR حقيقية · عرض كنس · عامل تغطية · احتمالية كشف Koopman",credit:"المطور مرتضى",
 dash:"لوحة تحكم المهمة — مؤشرات محسوبة حياً",inputs:"مدخلات المهمة",mapTitle:"خريطة المسار — تشغيل حي",compare:"مقارنة الأنماط الأربعة بنفس المدخلات",legs:"جدول الأرجل ونقاط الطريق",exportT:"تصدير وحفظ المهمة",logT:"سجل الأحداث",
 patterns:{parallel:"مسار متوازٍ (PS)",creeping:"خط زاحف (CS)",expanding:"مربع متوسّع (SS)",sector:"بحث قطاعي (VS)"},
 pdesc:{parallel:"لمنطقة كبيرة واحتمال منتشر بالتساوي: أرجل متوازية على طول المنطقة، نقطة البدء نصف تباعد داخل الزاوية (IAMSAR).",
@@ -222,7 +222,7 @@ sabName:"صابونة AI",send:"إرسال",sabPh:"اسأل صابونة عن ا
 quick:["ما هذا المشروع؟","اشرح خطتي الحالية","ما عرض الكنس وعامل التغطية؟","أي نمط أختار؟","كيف أصدّر المهمة؟"],
 sabHello:"أهلاً! أنا صابونة AI 🔴 أشرح لك أنماط البحث والإنقاذ وأقرأ خطتك الحالية من لوحة التحكم. اسألني أي شيء.",
 logReady:"المخطّط جاهز",logCalc:(p,t,b)=>`أُعيد حساب ${p}: مسار ${t} كم، بطاريات ${b}`,logExport:f=>`صُدّر ${f}`,logSave:n=>`حُفظت مهمة «${n}»`,logLoad:n=>`حُمّلت مهمة «${n}»`,logDel:n=>`حُذفت مهمة «${n}»`},
-en:{dir:"ltr",langBtn:"العربية",title:"Drone SAR Search Pattern Planner",sub:"Real IAMSAR patterns · sweep width · coverage factor · Koopman POD",credit:"Programmer Mortada",
+en:{dir:"ltr",langBtn:"العربية",title:"Drone SAR Search Pattern Planner",sub:"Real IAMSAR patterns · sweep width · coverage factor · Koopman POD",credit:"Developer Mortada",
 dash:"Mission dashboard — live computed indicators",inputs:"Mission inputs",mapTitle:"Track map — live playback",compare:"All four patterns on the same inputs",legs:"Legs & waypoints table",exportT:"Export & save mission",logT:"Event log",
 patterns:{parallel:"Parallel track (PS)",creeping:"Creeping line (CS)",expanding:"Expanding square (SS)",sector:"Sector search (VS)"},
 pdesc:{parallel:"Large area, probability spread evenly: parallel legs along the long axis, commence point half a spacing inside the corner (IAMSAR).",
@@ -474,9 +474,9 @@ function summaryText(){const t=I[lang];
 document.querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>{
  const f=b.dataset.exp,p=R.p,ll=R.en.map(q=>toLatLon(q,p));
  if(f==="csv")download("sar-waypoints.csv","index,lat,lon,east_m,north_m,alt_m\n"+ll.map((c,i)=>`${i+1},${c[0].toFixed(7)},${c[1].toFixed(7)},${R.en[i][0].toFixed(1)},${R.en[i][1].toFixed(1)},${p.alt}`).join("\n"),"text/csv");
- if(f==="gpx")download("sar-mission.gpx",`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Drone SAR Search Planner - Programmer Mortada" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>SAR ${pattern}</name><trkseg>\n`+ll.map(c=>`<trkpt lat="${c[0].toFixed(7)}" lon="${c[1].toFixed(7)}"></trkpt>`).join("\n")+`\n</trkseg></trk></gpx>`,"application/gpx+xml");
- if(f==="kml")download("sar-mission.kml",`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>SAR ${pattern} - Programmer Mortada</name><Placemark><name>Search track</name><LineString><altitudeMode>relativeToGround</altitudeMode><coordinates>\n`+ll.map(c=>`${c[1].toFixed(7)},${c[0].toFixed(7)},${p.alt}`).join(" ")+`\n</coordinates></LineString></Placemark></Document></kml>`,"application/vnd.google-earth.kml+xml");
- if(f==="json")download("sar-mission.json",JSON.stringify({project:"Drone SAR Search Pattern Planner",by:"Programmer Mortada",pattern,inputs:p,results:{sweepW_m:R.W,spacing_m:R.S,coverage:R.C,pod:R.pod,track_m:R.track,time_s:R.time,batteries:R.batt,legs:R.legs.length},waypoints:ll.map((c,i)=>({i:i+1,lat:c[0],lon:c[1],east_m:R.en[i][0],north_m:R.en[i][1],alt_m:p.alt}))},null,2),"application/json");
+ if(f==="gpx")download("sar-mission.gpx",`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Drone SAR Search Planner - Developer Mortada" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>SAR ${pattern}</name><trkseg>\n`+ll.map(c=>`<trkpt lat="${c[0].toFixed(7)}" lon="${c[1].toFixed(7)}"></trkpt>`).join("\n")+`\n</trkseg></trk></gpx>`,"application/gpx+xml");
+ if(f==="kml")download("sar-mission.kml",`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>SAR ${pattern} - Developer Mortada</name><Placemark><name>Search track</name><LineString><altitudeMode>relativeToGround</altitudeMode><coordinates>\n`+ll.map(c=>`${c[1].toFixed(7)},${c[0].toFixed(7)},${p.alt}`).join(" ")+`\n</coordinates></LineString></Placemark></Document></kml>`,"application/vnd.google-earth.kml+xml");
+ if(f==="json")download("sar-mission.json",JSON.stringify({project:"Drone SAR Search Pattern Planner",by:"Developer Mortada",pattern,inputs:p,results:{sweepW_m:R.W,spacing_m:R.S,coverage:R.C,pod:R.pod,track_m:R.track,time_s:R.time,batteries:R.batt,legs:R.legs.length},waypoints:ll.map((c,i)=>({i:i+1,lat:c[0],lon:c[1],east_m:R.en[i][0],north_m:R.en[i][1],alt_m:p.alt}))},null,2),"application/json");
  log(I[lang].logExport(f.toUpperCase()));
 });
 $("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(summaryText());$("copyBtn").textContent=I[lang].copied;setTimeout(applyLang,1600)}catch(e){prompt("",summaryText())}};
@@ -541,8 +541,8 @@ function localAnswer(q){
  const t=I[lang],s=q.toLowerCase(),ar=lang==="ar";
  const has=(...ws)=>ws.some(w=>s.includes(w));
  if(has("ما هذا","what is this","المشروع","project")&&!has("خطتي","plan"))
-  return ar?"هذا مخطّط أنماط بحث وإنقاذ للمسيّرات من المبرمج مرتضى: يبني أنماط IAMSAR الأربعة الحقيقية (متوازٍ، زاحف، مربع متوسّع، قطاعي)، يحسب عرض الكنس W والتباعد S=W/C واحتمالية الكشف POD بنماذج Koopman، يصحّح زمن كل رجل بالريح، يحسب البطاريات، ويصدّر GPX/KML/CSV لنظام الطيران."
-          :"This is the Drone SAR Search Pattern Planner by Programmer Mortada: it builds the four real IAMSAR patterns (parallel, creeping, expanding square, sector), computes sweep width W, spacing S=W/C and Koopman POD, wind-corrects every leg, counts batteries, and exports GPX/KML/CSV.";
+  return ar?"هذا مخطّط أنماط بحث وإنقاذ للمسيّرات من المطور مرتضى: يبني أنماط IAMSAR الأربعة الحقيقية (متوازٍ، زاحف، مربع متوسّع، قطاعي)، يحسب عرض الكنس W والتباعد S=W/C واحتمالية الكشف POD بنماذج Koopman، يصحّح زمن كل رجل بالريح، يحسب البطاريات، ويصدّر GPX/KML/CSV لنظام الطيران."
+          :"This is the Drone SAR Search Pattern Planner by Developer Mortada: it builds the four real IAMSAR patterns (parallel, creeping, expanding square, sector), computes sweep width W, spacing S=W/C and Koopman POD, wind-corrects every leg, counts batteries, and exports GPX/KML/CSV.";
  if(has("خطتي","plan","current","الحالية"))
   return ar?`خطتك الحالية: نمط «${t.patterns[pattern]}» على منطقة ${fmt(R.p.len,0)}×${fmt(R.p.wid,0)}م، W=${fmt(R.W,0)}م، تباعد ${fmt(R.S,0)}م، C=${R.C.toFixed(2)}، POD=${(R.pod*100).toFixed(1)}%، مسار ${(R.track/1000).toFixed(2)}كم في ${(R.time/60).toFixed(1)} دقيقة، ${R.batt} بطارية، ${R.legs.length} رجل.`
           :`Your current plan: ${t.patterns[pattern]} over ${fmt(R.p.len,0)}×${fmt(R.p.wid,0)} m, W=${fmt(R.W,0)} m, spacing ${fmt(R.S,0)} m, C=${R.C.toFixed(2)}, POD=${(R.pod*100).toFixed(1)}%, track ${(R.track/1000).toFixed(2)} km in ${(R.time/60).toFixed(1)} min, ${R.batt} batteries, ${R.legs.length} legs.`;
@@ -562,7 +562,7 @@ function localAnswer(q){
   return ar?`تحتاج ${R.batt} بطارية: زمن المهمة ${(R.time/60).toFixed(1)} دقيقة، والقابل للاستخدام من كل بطارية ${fmt(R.usable,1)} دقيقة بعد الاحتياطي.`
           :`You need ${R.batt} batteries: mission ${(R.time/60).toFixed(1)} min, usable per battery ${fmt(R.usable,1)} min after reserve.`;
  if(has("من صنع","من طور","طوّرك","المطوّر","المطور","who made","who developed","developer","created you"))
-  return ar?"صنعني وطوّرني المبرمج مرتضى، وهو صاحب هذا المشروع أيضاً.":"I was made and developed by Programmer Mortada, who also built this project.";
+  return ar?"صنعني وطوّرني المطور مرتضى، وهو صاحب هذا المشروع أيضاً.":"I was made and developed by Developer Mortada, who also built this project.";
  if(has("اسمك","your name","من أنت","من انت","who are you"))
   return ar?"أنا صابونة AI 🔴 مساعدك داخل هذا المشروع.":"I'm Sabouna AI 🔴 your assistant inside this project.";
  return null;

@@ -4,7 +4,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live-Demo-22d3ee?style=for-the-badge)](https://murtaza-omr.github.io/drone-sar-search-planner/) [![Stars](https://img.shields.io/github/stars/Murtaza-omr/drone-sar-search-planner?style=for-the-badge&color=yellow)](https://github.com/Murtaza-omr/drone-sar-search-planner)
 
-**المبرمج مرتضى | Programmer Mortada**
+**المطور مرتضى | Developer Mortada**
 
 🔴 **المعاينة الحية / Live preview:** https://murtaza-omr.github.io/drone-sar-search-planner/
 
@@ -53,4 +53,4 @@ A real drone search-and-rescue planning tool built on the four IAMSAR patterns: 
 > Planning tool only: check local flight law and search-area permission before flying.
 
 ---
-**المبرمج مرتضى | Programmer Mortada** · مشروع يومي — هندسة طائرات مسيّرة
+**المطور مرتضى | Developer Mortada** · مشروع يومي — هندسة طائرات مسيّرة
